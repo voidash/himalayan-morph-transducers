@@ -1,0 +1,12 @@
+Alphabet
+ a b c d e g h i j k l m n o p r s t u w y ṅ ʃ ʔ ī ā ẽ ĩ %̃ %̄ ḷ
+ %{p%}:p %{p%}:b
+ %{5%}:0 %{2%}:0 %{3%}:0
+ %{J%}:0 %{W%}:0
+ %>:0
+ ;
+Sets
+ Vd = a e i o u m n ṅ b d g w y ī ā ;
+Rules
+"p voicing"
+%{p%}:b <=> _ [ %>: | %{5%}: | %{2%}: | %{3%}: ]* Vd ;

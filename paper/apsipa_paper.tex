@@ -1,0 +1,177 @@
+\documentclass[conference,a4paper]{APSIPA2026}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title{Bootstrapping Finite-State Morphological Transducers for Six Himalayan Languages from Reference Grammars}
+
+\author{
+\authorblockN{Ashish Thapa\authorrefmark{1}}
+\authorblockA{\authorrefmark{1}Ampixa\\
+E-mail: ashish@ampixa.com}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present six new finite-state morphological transducers for low-resource Himalayan languages of Nepal --- Yakkha, Bantawa, Khaling, and Thulung (Kiranti, with polypersonal \emph{biactantial} agent--patient agreement), Dhimal (single-argument agreement), and Sunwar (subject conjugation) --- spanning three distinct verb-agreement architectures. Each is built with a reproducible, LLM-assisted pipeline that compiles a published descriptive grammar into an Apertium \textit{lexd}/\textit{twol} transducer: agents extract the paradigm and morphophonology from the grammar, generate a \emph{stem-independent, compositional} morphotactic grammar, compile it with HFST, and validate it on held-out paradigm cells. A central component is an adversarial \emph{anti-memorization} audit: an early build silently scored a tautological 100\% by storing inflected gold forms in the lexicon, which we detect via structural lexicon audits and novel-stem injection. On held-out paradigm generation the transducers score 89.8--100\% exact-match (strict; Bantawa is 91.7\% strict / 100\% normalized) and inflect never-seen stems productively. For the three languages with running-text corpora, naive coverage reaches 66.2\% (Dhimal), 56.2\% (Sunwar), and 52.1\% (Bantawa); Dhimal's coverage matches or exceeds a reproduced Limbu reference point (60.6\%), though on a different language. On a 30-token author-glossed Bantawa sample, precision/recall are 55.2/53.3\%. The analyzers reject all illicit agreement bundles and $\geq$96\% of garbage tokens in bounded negative suites, with no overgeneration observed. We release the transducers, prompts, and evaluation harnesses, and show that grammar-supervised bootstrapping reaches 52--66\% coverage depending on lexicon scale and orthographic transparency --- not the method.
+\end{abstract}
+
+\begin{IEEEkeywords}
+morphological analysis, finite-state transducers, low-resource languages, Kiranti, large language models
+\end{IEEEkeywords}
+
+\section{Introduction}
+Most of the world's languages lack basic morphological tools. Finite-state morphology (FSM) remains the workhorse for building them for low-resource, morphologically complex languages: it is interpretable, needs no training data, both generates and analyzes, and runs in milliseconds~\cite{koskenniemi1983,beesley2003}. For low-resource speech and language processing, such analyzers underpin text normalization, lexicon expansion, ASR/TTS text front-ends, and corpus annotation when supervised data are scarce. The cost is expert time --- each transducer is a hand-written linguistic artifact, and for a polysynthetic Kiranti verb with portmanteau agent--patient agreement that cost is high.
+
+A recent example sets our baseline: a transducer for Limbu (\textit{apertium-lif})~\cite{singh2026}, reporting $\sim$60.6\% naive coverage on a Limbu Bible. We reproduce that build exactly (60.66\% coverage, 2.29 analyses/token) as a toolchain check.
+
+We ask: \emph{can a large language model (LLM), given a published reference grammar, do most of the labor of compiling that grammar into a working transducer --- and can we trust the result?} We answer yes-with-caveats. Our contributions: (1)~a reproducible LLM-assisted grammar$\rightarrow$FST pipeline applied to six languages across three agreement architectures; (2)~an adversarial anti-memorization evaluation that catches a failure mode specific to LLM-generated symbolic grammars --- storing the test answers in the lexicon; (3)~six new transducers with 89.8--100\% held-out paradigm generation, demonstrated productivity, and clean behavior, plus corpus coverage for the three with adequate corpora; and (4)~an honest account of the ceiling: bootstrapping reaches 52--66\% naive coverage, bounded by lexicon and orthography, not by the pipeline. We use LLMs as grammar-to-FST assistants, not as runtime inflectors; direct neural inflection is a separate baseline we do not pursue here. The transducers are LLM-generated and grammar-supervised; we disclose this and release all prompts and deterministic rebuilds.\footnote{Transducers, prompts, generation/audit scripts, transliterators, and evaluation harnesses are released at [repository URL]; per-resource licensing is documented and non-redistributable sources (e.g.\ SIL dictionaries) are excluded from released lexica.} We position them as, to our knowledge, the first publicly released prototype transducers for these languages --- not finished wide-coverage analyzers.
+
+\section{Languages and Architectures}
+All six are Sino-Tibetan languages of eastern Nepal; four are Kiranti. We group them by verb-agreement architecture, which is what the transducer must model (Table~\ref{tab:langs}).
+\emph{Biactantial} (Yakkha, Bantawa, Khaling, Thulung): the transitive verb cross-references both agent and patient for person and number via discontinuous prefix$+$suffix portmanteau morphemes, with split ergativity, dual number, inclusive/exclusive, and nasal copying --- the hard case.
+\emph{Single-argument} (Dhimal): the verb indexes one core argument by person/number $\times$ TAM~\cite{king2009}.
+\emph{Subject-conjugation} (Sunwar): Kiranti by descent but, under Nepali contact, agrees with the subject only~\cite{borchers2008}.
+Only Bantawa, Dhimal, and Sunwar have running-text corpora adequate for coverage; the others are evaluated on paradigm generation only. We do not invent coverage numbers for languages without corpora.
+
+\begin{table}[t]
+\centering
+\caption{The six languages, agreement architecture, reference grammar, and running-text corpus (token count where present; ``examples'' = dictionary/elicited forms only, not running text, so no coverage is reported).}
+\label{tab:langs}
+\small
+\begin{tabular}{llll}
+\toprule
+Lang & Arch. & Grammar & Corpus \\
+\midrule
+Yakkha  & biactantial & \cite{schackow2015}  & none \\
+Bantawa & biactantial & \cite{doornenbal2009} & 21K \\
+Khaling & biactantial & \cite{jacques2012}   & examples \\
+Thulung & biactantial & \cite{lahaussois2002} & examples \\
+Dhimal  & single-arg  & \cite{king2009}      & 176K \\
+Sunwar  & subject-conj & \cite{borchers2008} & 768K \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}
+We build on finite-state morphology~\cite{koskenniemi1983,beesley2003} compiled with HFST~\cite{linden2009}, within Apertium~\cite{forcada2011} using \textit{lexd}~\cite{swanson2021} for non-suffixational morphotactics and CG-3~\cite{bick2015} for disambiguation. Hand-built FST analyzers for low-resource languages --- CKMorph~\cite{ckmorph2023}, GiellaLT~\cite{giellalt2014}, Apertium Turkic transducers~\cite{washington2014} --- set the manual-effort cost we reduce and the coverage/precision norms we follow. Held-out paradigm generation is standard in the SIGMORPHON line~\cite{sigmorphon2018}; our input is a \emph{grammar}, not raw text, the closest analogue being MTOB~\cite{mtob2024}, which translates a language from one grammar book. Because we grade LLM output against gold from the same grammars, we draw on the memorization/contamination literature~\cite{carlini2023} for our anti-memorization audit. Our linguistic ground truth is the descriptive Kiranti literature (Table~\ref{tab:langs} and~\cite{vandriem1987}).
+
+\section{Method}
+\textbf{Extraction.} LLM agents read the grammar PDF (paradigm tables rendered visually) and distill a structured specification: the verb slot template, the full agreement grid, stem/conjugation classes, morphophonology, and the orthography$\leftrightarrow$IPA mapping. The specification cites grammar sections and flags low-confidence cells; no cells are fabricated.
+
+\textbf{Compositional, stem-independent generation.} We generate the \textit{lexd} so that one shared, multi-column agreement lexicon encodes the paradigm using only morpheme pieces and archiphonemes --- never a stem or a full word form. Verb stems live in a \emph{separate} lexicon as \textit{lemma$\langle$class$\rangle$:stem}; adding a verb is one line, after which it inflects across the whole paradigm. Morphophonology lives in \textit{twol} on archiphonemes; non-local Kiranti nasal copying uses lexd consistency tags rather than stored forms. This separation is what makes the transducer \emph{productive} rather than a paradigm dump.
+
+\textbf{Worked example.} Consider a Kiranti transitive cell such as Bantawa first-singular acting on third-singular, nonpast. Its agreement is discontinuous: a person prefix (zero here), a tense suffix, a third-patient marker, and a first-person marker, with the negation circumfix and its nasal copies appearing only in negative cells. Our generated agreement lexicon stores each as a slot-positioned archiphonemic piece (a tense suffix, a third-patient marker, a first-person marker); selecting the cell concatenates these around the separately stored stem (a citation stem carrying only a stem-class diacritic), and the two-level rules resolve the surface form, applying stem augmentation and the gemination/voicing alternations. Because the cell carries no stem, substituting any verb of the same conjugation class reproduces its entire paradigm --- the property our injection test verifies. The complete pipeline (\textit{lexd -U} $\rightarrow$ \textit{hfst-txt2fst} $\rightarrow$ \textit{hfst-twolc} $\rightarrow$ \textit{hfst-compose-intersect} $\rightarrow$ \textit{hfst-invert}) is a deterministic script; rebuilds are byte-identical, which we use as evidence that results come from source rather than hand editing.
+
+\textbf{The memorization failure.} Our first build reported a perfect 100\% on held-out cells. The audit revealed a compiled lookup table: the build had decomposed each gold form and written it verbatim into the lexicon, then tested the same cells. True held-out accuracy was 61.5\%, with sub-paradigms silently dropped. \emph{Teaching-to-the-test is the default failure when an LLM both builds and is graded against a symbolic grammar.} We prevent it with (a)~a structural audit that greps the agreement lexicons for any stem or full form, (b)~\textbf{novel-stem injection} --- adding brand-new stems and confirming they inflect across the whole paradigm (a lookup table returns nothing), and (c)~clean byte-identical rebuilds. We keep the failed build as a negative control.
+
+\textbf{Reproducibility.} Each build is a deterministic script over pinned tool versions (lttoolbox~3.8, Apertium~3.9, HFST, lexd, VISL CG-3~1.6); rebuilds are byte-identical. Released per-language bundles include the extraction prompts, the generated \emph{lexd}/\emph{twol}, held-out cell counts, corpus token/type counts, and the negative-suite lists, so every reported figure can be regenerated.
+
+\section{Evaluation and Results}
+\textbf{Metrics.} \emph{Held-out paradigm generation} is the fraction of withheld gold inflected forms the transducer generates exactly. \emph{Coverage} is the fraction of corpus tokens receiving at least one analysis (\emph{strict} = lexical; \emph{relaxed} adds bounded orthographic restoration). \emph{Ambiguity} is mean analyses per covered token. \emph{Overgeneration} is a spurious analysis for an illicit feature bundle or a non-word. The \emph{guesser} is a separate open-class phonotactic fallback, reported in its own column and excluded from all precision, ambiguity, and overgeneration claims.
+
+We report, per language: held-out paradigm generation (the agreement machine built from the \emph{abstract} grid; concrete forms used only as the test), productivity (novel-stem injection), overgeneration (illicit agreement bundles to the generator, garbage to the analyzer --- both must be rejected), and, for corpus languages, naive coverage and precision/recall. We flag three hazards: \emph{circular gold} (held-out cells were excluded from the lexicon but visible to the extraction agent; injection tests and an author-glossed precision gold mitigate this), \emph{metric laundering} (strict, relaxed, and guesser coverage are separate columns, never folded), and \emph{overgeneration} (audited alongside every coverage number). We compute coverage and precision/recall with the same Apertium evaluation scripts used by the Limbu baseline~\cite{singh2026}, so our figures are directly comparable to it.
+
+\subsection{Paradigm generation and productivity}
+Table~\ref{tab:para} shows held-out exact-match generation for all six. Every transducer is independently audit-verified as compositional (no stored forms) and productive (novel stems inflect: e.g.\ Yakkha 832/832 injected cells, Thulung 281/281). The two non-biactantial architectures (Dhimal, Sunwar) show the pipeline is not specific to Kiranti.
+
+\textbf{Productivity and overgeneration.} Productivity is verified by injection rather than asserted: e.g.\ for Bantawa, three never-tuned stems inflect across 434 cells with zero failures, and a conjugation class absent from the test set inflects correctly; for Yakkha, injected stems yield 832/832 cells; for Khaling, an untrained archiphoneme class generalizes 64/64. On the negative side, the analyzers reject all illicit agreement bundles (16--29 hand-constructed per language) and $\geq$96\% of phonotactically plausible garbage tokens (Dhimal 26/26, Sunwar 40/40, Bantawa 28/28), emitting one surface form per analysis with no leaked archiphonemes. Coverage, then, is never bought with overgeneration.
+
+\begin{table}[t]
+\centering
+\caption{Held-out paradigm generation. All analyzers are clean (no overgeneration) and audit-verified productive.}
+\label{tab:para}
+\small
+\begin{tabular}{llc}
+\toprule
+Lang & Architecture & Held-out exact-match \\
+\midrule
+Thulung & biactantial   & 98.6\% (145/147) \\
+Dhimal  & single-arg    & 100\% (55/55) \\
+Bantawa & biactantial   & 100\% norm.\ / 91.7\% strict (44/48) \\
+Yakkha  & biactantial   & 91\% (396/435) \\
+Sunwar  & subject-conj  & 89.9\% (537/597) \\
+Khaling & biactantial   & 89.8\% (300/334) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Corpus coverage}
+For each corpus language we scaled the lexicon (e.g.\ integrating a 268-page dictionary for Bantawa), added nominal inflection and non-finite verb morphology, and built a Devanagari$\rightarrow$IPA bridge. Table~\ref{tab:cov} gives naive coverage with the strict/relaxed/guesser decomposition. \textbf{Dhimal (66.2\%) matches or exceeds a reproduced Limbu reference point (60.6\%)} --- a contextual, not controlled, comparison (different language and corpus); Sunwar and Bantawa sit just below. All three reject 100\% of illicit bundles and $\geq$96\% of garbage, with low ambiguity (1.3--1.6) --- coverage is not bought with overgeneration. Precision and recall for Bantawa against the grammar author's interlinear glossed texts (a non-circular human gold; $n=30$ tokens) are 55.2\% and 53.3\% (F-score 0.54). This mirrors the Limbu baseline, which hand-annotated 100 tokens from a non-Bible interview~\cite{singh2026}: our recall (53.3\% vs.\ 32\%) and F-score (0.54 vs.\ 0.47) \emph{exceed} it, at lower precision (55.2\% vs.\ 88\%) --- indicative, given the small sample and different languages. Notably, our covered-token ambiguity (1.3--1.6) already matches the baseline's \emph{post}-disambiguation figure (about 1.5), without a Constraint Grammar stage.
+
+The spread is the finding. Dhimal is high because it ships a large lexicon ($\sim$7,900 stems) \emph{and} a transparent orthography (glottal stop and length are written), so the deterministic bridge validates at 96.5\% on dictionary forms and the relaxed pass adds only $+0.8$pp --- Dhimal is lexicon-limited, not bridge-limited. Bantawa is lower because its lexicon is small \emph{and} its high-central vowel is orthographically invisible. For Bantawa specifically, doubling the lexicon added only $+4.3$pp (the words were already guessable) whereas adding inflectional morphology added $+6.3$pp and was decisive for crossing 50\% --- morphology is multiplicative on the lexicon; neither alone suffices (Table~\ref{tab:traj}).
+
+\begin{table}[t]
+\centering
+\caption{Bantawa coverage trajectory (strict+relaxed, word-only), showing that morphology, not lexicon volume alone, is decisive for crossing 50\%.}
+\label{tab:traj}
+\small
+\begin{tabular}{lc}
+\toprule
+Stage & Coverage \\
+\midrule
+Initial build & 23.0\% \\
+$+$ lexicon ($\times$2, 268-page dictionary) & 45.8\% \\
+$+$ nominal/non-finite morphology $+$ tokenization & \textbf{52.1\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Naive corpus coverage (word-only). Guesser is a phonotactic upper bound, reported separately, never as coverage.}
+\label{tab:cov}
+\small
+\begin{tabular}{llccc}
+\toprule
+Lang & Arch. & Strict & +relaxed & Guesser \\
+\midrule
+Dhimal & single-arg   & 65.4\% & \textbf{66.2\%} & 98.1\% \\
+Sunwar & subject-conj & 50.6\% & \textbf{56.2\%} & 97.4\% \\
+Bantawa & biactantial & 47.3\% & \textbf{52.1\%} & 91.5\% \\
+\midrule
+\emph{Limbu}~\cite{singh2026} & biactantial & --- & \emph{60.6\%} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}
+The pipeline generalizes across three architectures and produces clean, productive transducers through a largely automated pipeline rather than months of manual development. Coverage ranges 52--66\% (strict 47--65\%), with Dhimal in the range of the reproduced Limbu reference point and the others approaching it; the spread is consistent with two factors orthogonal to the method --- lexicon scale and orthographic transparency --- though residual method errors are not ruled out. The residual gap is dominated by the lexical Zipfian tail (proper names, borrowed religious/administrative register, inflected forms on unlisted roots). Reaching uniformly high coverage is an engineering continuation (more stems, fuller morphology, FST-based script normalization, dialect variants), not a research obstacle. The Apertium pipeline further supplies, at low marginal cost, the downstream components the Limbu transducer ships but ours do not yet --- CG-3 disambiguation, Universal Dependencies feature mapping, spell-checking, and rule-based machine translation~\cite{singh2026} --- which we leave as future work.
+
+\emph{Limitations.} These are prototypes: five of six carry small verb-stem inventories at submission. Held-out cells were visible to the extraction agent (circular gold), mitigated but not eliminated by injection tests and author-glossed precision gold. Coverage is on transliterated Devanagari with orthographic loss. No native-speaker evaluation has yet been conducted; community review is future work. The transducers are LLM-generated; we disclose prompts and provide deterministic rebuilds.
+
+\emph{Ethics and data.} Reference grammars and dictionaries are third-party copyrighted works used for resource construction; redistribution of derived lexica depends on source licensing, and non-redistributable sources are excluded from released lexica. Corpora include Bible translations and government textbooks; provenance is reported per resource.
+
+\section{Conclusion}
+LLM agents can compile published reference grammars into auditable, productive finite-state morphological transducers for six Himalayan languages across three agreement architectures, with an evaluation regime that catches the memorization failure mode such automation invites. The artifacts are honest prototypes --- strong on held-out paradigm generation and productive novel-stem inflection, clean on overgeneration, and competitive on corpus coverage (in one case matching a reproduced reference point, with higher recall on a comparable evaluation), while preliminary corpus-analysis precision remains limited --- released with prompts and harnesses so the pipeline and its ceiling can be scrutinized and extended.
+
+\section*{Acknowledgments}
+We thank the authors of the descriptive grammars and dictionaries this work builds on~\cite{vandriem1987,schackow2015,doornenbal2009,king2009,borchers2008,lahaussois2002,jacques2012} and the apertium-lif authors~\cite{singh2026}. Corpora derive from publicly available Bible translations and Nepal government educational materials; provenance and licensing are documented per resource.
+
+\begin{thebibliography}{99}
+\small
+\bibitem{koskenniemi1983} K. Koskenniemi, ``Two-level morphology: A general computational model for word-form recognition and production,'' Univ.\ of Helsinki, 1983.
+\bibitem{beesley2003} K. R. Beesley and L. Karttunen, \emph{Finite State Morphology}. CSLI Publications, 2003.
+\bibitem{linden2009} K. Lind\'en, M. Silfverberg, and T. Pirinen, ``HFST tools for morphology,'' in \emph{SFCM}, 2009, pp.\ 28--47.
+\bibitem{forcada2011} M. L. Forcada et al., ``Apertium: a free/open-source platform for rule-based machine translation,'' \emph{Machine Translation}, vol.\ 25, no.\ 2, pp.\ 127--144, 2011.
+\bibitem{swanson2021} D. Swanson and N. Howell, ``Lexd: A finite-state lexicon compiler for non-suffixational morphologies,'' in \emph{Multilingual Facilitation}, 2021, pp.\ 133--146.
+\bibitem{bick2015} E. Bick and T. Didriksen, ``CG-3 --- Beyond classical Constraint Grammar,'' in \emph{NODALIDA}, 2015, pp.\ 31--39.
+\bibitem{singh2026} A. Singh and J. N. Washington, ``A morphological transducer for the Limbu language,'' in \emph{Proc.\ 2nd Workshop on Challenges in Processing South Asian Languages (CHiPSAL), LREC}, 2026.
+\bibitem{ckmorph2023} M. Naserzade, A. Mahmudi, H. Veisi, H. Hosseini, and M. MohammadAmini, ``CKMorph: a comprehensive morphological analyzer for Central Kurdish,'' \emph{Int.\ J. Digital Humanities}, vol.\ 5, pp.\ 187--232, 2023.
+\bibitem{giellalt2014} S. Moshagen, J. Rueter, T. Pirinen, T. Trosterud, and F. M. Tyers, ``Open-source infrastructures for collaborative work on under-resourced languages,'' in \emph{LREC CCURL Workshop}, 2014, pp.\ 71--77.
+\bibitem{washington2014} J. Washington, I. Salimzyanov, and F. M. Tyers, ``Finite-state morphological transducers for three Kypchak languages,'' in \emph{LREC}, 2014, pp.\ 3378--3385.
+\bibitem{sigmorphon2018} R. Cotterell et al., ``The CoNLL--SIGMORPHON 2018 shared task: Universal morphological reinflection,'' 2018.
+\bibitem{mtob2024} G. Tanzer, M. Suzgun, E. Visser, D. Jurafsky, and L. Melas-Kyriazi, ``A benchmark for learning to translate a new language from one grammar book,'' in \emph{ICLR}, 2024.
+\bibitem{carlini2023} N. Carlini et al., ``Quantifying memorization across neural language models,'' in \emph{ICLR}, 2023.
+\bibitem{vandriem1987} G. van Driem, \emph{A Grammar of Limbu}. Mouton de Gruyter, 1987.
+\bibitem{schackow2015} D. Schackow, \emph{A Grammar of Yakkha}. Language Science Press, 2015.
+\bibitem{doornenbal2009} M. A. Doornenbal, \emph{A Grammar of Bantawa}. PhD thesis, Leiden; LOT, 2009.
+\bibitem{jacques2012} G. Jacques, A. Lahaussois, B. Michailovsky, and D. B. Rai, ``An overview of Khaling verbal morphology,'' \emph{Language and Linguistics}, vol.\ 13, no.\ 6, pp.\ 1095--1170, 2012.
+\bibitem{lahaussois2002} A. Lahaussois, \emph{Aspects of the Grammar of Thulung Rai}. PhD thesis, UC Berkeley, 2002.
+\bibitem{king2009} J. T. King, \emph{A Grammar of Dhimal}. Brill, 2009.
+\bibitem{borchers2008} D. Borchers, \emph{A Grammar of Sunwar}. Brill, 2008.
+\end{thebibliography}
+
+\end{document}

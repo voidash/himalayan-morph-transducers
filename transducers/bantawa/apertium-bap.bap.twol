@@ -1,0 +1,108 @@
+! Bantawa verb morphophonology (two-level), Doornenbal 2009 §4.3 / §4.5.
+! Lexical side = lexd surface (stem archiphonemes + affix morphemes + '>' bounds
+! + literal space for ordering-C periphrastic negative-past).
+! Surface side = Doornenbal IPA romanisation.
+! NOTE: Bantawa has NO nasal assimilation (prefixes tɨ/ɨ/nɨ/mɨ/man are fixed).
+
+Alphabet
+ a b c d e g h i j k l m n o p r s t u w y ŋ ʔ ɨ ʰ
+ ə ɖ ī ʈ ɳ ū ̃
+ %{T%}:t %{T%}:0
+ %{S%}:s %{S%}:0
+ %{L%}:l %{L%}:n
+ %{a%}:a %{a%}:0
+ %{o%}:o %{o%}:a
+ %{G%}:ʔ %{G%}:k
+ %{j%}:n %{j%}:0
+ %{R%}:r %{R%}:t
+ %{Nr%}:r %{Nr%}:n
+ %{K%}:0 %{K%}:k
+ %{P%}:0 %{P%}:p
+ %{N0%}:0 %{N0%}:n
+ %{Pw%}:w %{Pw%}:p
+ %{Kw%}:w %{Kw%}:k
+ %{W%}:w %{W%}:0
+ %{Y%}:y %{Y%}:0
+ %{Ny%}:y %{Ny%}:n
+ %{Q%}:ʔ %{Q%}:0
+ %>:0
+ %{w%}:0
+ ;
+
+Sets
+ Vow = a e i o u ɨ ;
+ Cns = b c d g h j k l m n p r s t w y ŋ ʔ ;
+
+Rules
+
+"class-1 t-augment: t before a vowel / past -a, else deletes"
+%{T%}:t <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-2 s-augment: s before a vowel / past -a, else deletes"
+%{S%}:s <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3a stem-final n -> l before a vowel / past -a (kon ~ kol)"
+%{L%}:l <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"past -a deletes before the 3.P -u"
+%{a%}:0 <=> _ %>: u: ;
+
+"da auxiliary vowel -> o before the 3.P -u  (da+u -> do)"
+%{o%}:o <=> _ %>: u: ;
+
+"3.P -u is absorbed after a stem-a / da-vowel (optionally across past {a})"
+u:0 <=> [ a: | %{o%}: ] %>: ( %{a%}: %>: ) _ ;
+
+"PAST vowel-stem coalescence: stem -a -> o before past {a} + 3.P -u (ca+u->co)"
+a:o <=> _ %>: %{a%}: %>: u: ;
+
+"exclusive onset: ʔ after a vowel, k after a consonant  (-ʔa ~ -ka)"
+%{G%}:ʔ <=> :Vow %>: _ ;
+
+"NEG long allomorph -nin after a consonant; leading n drops after a vowel"
+%{j%}:0 <=> :Vow %>: _ ;
+
+"NEG epenthetic i drops when the long-allomorph n has dropped"
+i:0 <=> :Vow %>: %{j%}:0 _ ;
+
+! ---- class-3 (zero-augment) stem-final alternations -----------------------
+! Same conditioning as the class-1/2 augments: the marked alternant surfaces
+! before a vowel suffix / past -a; the default surfaces elsewhere.
+
+"class-3 t~r: stem-final t -> r before a vowel/past, else t"
+%{R%}:r <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 n~r: stem-final n -> r before a vowel/past, else n"
+%{Nr%}:r <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 k deletion: stem-final k -> 0 before a vowel/past, else k"
+%{K%}:0 <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 p deletion: stem-final p -> 0 before a vowel/past, else p"
+%{P%}:0 <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 n deletion: stem-final n -> 0 before a vowel/past, else n"
+%{N0%}:0 <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 p~w: stem-final p -> w before a vowel/past, else p"
+%{Pw%}:w <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 k~w: stem-final k -> w before a vowel/past, else k"
+%{Kw%}:w <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 vowel-w glide: w inserted before a vowel/past, else 0"
+%{W%}:w <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 vowel-y glide: y inserted before a vowel/past, else 0"
+%{Y%}:y <=> _ %>: [ :Vow | %{a%}: ] ;
+
+"class-3 n~y: stem-final n -> y before a vowel/past, else n"
+%{Ny%}:y <=> _ %>: [ :Vow | %{a%}: ] ;
+
+! ---- NOMINAL case: empty-onset marker (Doornenbal 2009 §3.2.2-3.2.4) --------
+! ERG -ʔa, GEN -ʔo, comitatives -ʔe... start with an "empty consonant position":
+! the no-empty-onset principle realises it as [ʔ] after a vowel and as nothing
+! after a consonant (kʰim>{Q}a -> kʰima ; sumnima>{Q}a -> sumnimaʔa).  The symbol
+! {Q} never occurs in any verb form, so this rule cannot affect verb morphology.
+"empty-onset nominal case marker: ʔ after a vowel, else deletes"
+%{Q%}:ʔ <=> :Vow %>: _ ;

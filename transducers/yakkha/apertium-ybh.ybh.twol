@@ -1,0 +1,80 @@
+! Yakkha verb morphophonology (two-level), Schackow 2015 §3.5 / §8.1.
+! Lexical side = lexd surface (stem archiphonemes + affix morphemes + '>' bounds).
+! Surface side = Schackow romanisation.
+
+Alphabet
+ a b c d e g h i j k l m n o p r s t u w y ŋ ʔ
+ %{N%}:m %{N%}:n %{N%}:ŋ
+ %{a%}:a %{a%}:0
+ %{d%}:d %{d%}:0
+ %{k%}:k %{k%}:g
+ %{p%}:p %{p%}:b %{p%}:m
+ %{q%}:0 %{q%}:ʔ
+ %{Q%}:ʔ %{Q%}:0
+ %>:0
+ ;
+
+Sets
+ Vow   = a e i o u ;
+ LexV  = a e i o u %{a%} ;
+ Bilab = p b m ;
+ Coron = t d c j s n l ;
+ Velar = k g ŋ ;
+ Nas   = m n ŋ ;
+ Snr   = a e i o u w y m n ŋ r l g b d j ;
+
+Rules
+
+"PST -a deletes before -u or -i"
+%{a%}:0 <=> _ %>: [ u: | i: ] ;
+
+"3.P -u deletes after -wa, or after an open (CV/CVʔ) stem + PST -a (R4)"
+u:0 <=> w a %>: _ ;
+            :Vow ( %{q%}:0 ) %>: %{a%}:0 %>: _ ;
+
+"a deletes before -ha after a voiced/sonorant onset (R8)"
+a:0 <=> :Snr _ %>: h ;
+
+"NPST -meʔ glottal surfaces only before a syllabic -n (na / nen)"
+%{Q%}:ʔ <=> _ %>: n: Vow: ;
+
+"class-e augment surfaces as d before a vowel or -wa, else drops"
+%{d%}:d <=> _ [ %>: | %{a%}:0 ]* [ :Vow | :w ] ;
+
+"n becomes m before a dropped class-e augment (tund -> tum)"
+n:m <=> _ %{d%}:0 ;
+
+"-ka voices to -ga after a vowel or a nasal (R1)"
+%{k%}:g <=> [ LexV: | :Nas ] %>: _ ;
+
+"`ap` stop -> b before a vowel"
+%{p%}:b <=> _ [ %>: | %{a%}:0 ]* [ :Vow | :y | :w ] ;
+"`ap` stop -> m before a nasal onset (the -meʔ m)"
+%{p%}:m <=> _ %>: [ m: | %{Q%}: ] ;
+
+"prefix N- = m before a bilabial onset"
+%{N%}:m <=> _ %>: :Bilab ;
+"prefix N- = n before a coronal onset"
+%{N%}:n <=> _ %>: :Coron ;
+"prefix N- = ŋ before a velar / vowel / glide / h onset"
+%{N%}:ŋ <=> _ %>: [ :Velar | :Vow | :w | :y | :h ] ;
+
+"postnasal voicing t -> d after N-"
+t:d <=> %{N%}: %>: _ [ :Vow | :y | :w ] ;
+"postnasal voicing p -> b after N-"
+p:b <=> %{N%}: %>: _ [ :Vow | :y | :w ] ;
+"postnasal voicing k -> g after N-"
+k:g <=> %{N%}: %>: _ [ :Vow | :y | :w ] ;
+"postnasal voicing c -> j after N-"
+c:j <=> %{N%}: %>: _ [ :Vow | :y | :w ] ;
+
+"CVʔ stem glottal surfaces before -n / -ŋ (1>2 -nen, OPT -ni, SBJV); else drops"
+%{q%}:ʔ <=> _ %>: [ n: | ŋ: ] ;
+
+"y inserted between a stem-final back vowel a and a surfacing PST -a (R6, ca)"
+0:y <=> a: _ %>: %{a%}:a ;
+
+"gliding of a CVʔ stem e to y before a surfacing PST -a"
+e:y <=> _ %{q%}: %>: %{a%}:a ;
+"gliding of a CVʔ stem i to y before a surfacing PST -a"
+i:y <=> _ %{q%}: %>: %{a%}:a ;

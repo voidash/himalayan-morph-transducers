@@ -1,0 +1,95 @@
+! Sunwar verb morphophonology (two-level), Borchers 2008 §5.2 stem groups.
+! Lexical side = lexd output (stem archiphonemes + affix morphemes + '>' bounds
+!   + stem-shape selectors {5}/{2}/{3} emitted by the TAM slot).
+! Surface side = Borchers' romanisation (velar nasal = ṅ U+1E45).
+!
+! All allomorphy is keyed off archiphonemes in the STEM, never baked per stem:
+!   {p}   stop-final stem  -> b before a voiced onset, else p
+!   {J}   group III coda   -> p before {2}, m before {3}, else 0
+!   {W}   group IV  coda   -> i before {5}, p before {2}, m before {3}, else 0
+!   {Dg}{Dd}{Dn}  group II negative augment -> g / d / ŋ(ṅ) before a vowel, else 0
+!   selectors {5}{2}{3} and boundary '>' always delete.
+
+Alphabet
+ a b c d e g h i j k l m n o p r s t u w y
+ ā ē ī ō ū ĩ ẽ ũ ṅ ʃ ʔ ḷ ì ï ø
+ ṭ ḍ                                  ! retroflex (Nepali loans in the big lexicon)
+ %̃ %̄
+ %{p%}:p %{p%}:b
+ %{J%}:0 %{J%}:p %{J%}:m
+ %{W%}:0 %{W%}:i %{W%}:p %{W%}:m
+ %{Dg%}:0 %{Dg%}:g %{Dg%}:k
+ %{Dd%}:0 %{Dd%}:d %{Dd%}:t
+ %{Dn%}:0 %{Dn%}:ṅ %{Dn%}:n
+ %{rs%}:s %{rs%}:0
+ %{ri%}:i %{ri%}:0
+ %{5%}:0 %{2%}:0 %{3%}:0
+ %{I%}:0
+ %{N%}:0                              ! non-finite boundary: deletes, and (unlike
+                                      ! '>') is OUTSIDE every voicing/augment
+                                      ! context, so the bare unaltered stem keeps
+                                      ! its voiceless coda (yap.o -> yapo, §6.4).
+ %>:0
+ ' '
+ ;
+
+Sets
+ Vow   = a e i o u ā ē ī ō ū ĩ ẽ ũ ì ï ;
+ ! voiced onsets that trigger {p} -> b
+ Vd    = a e i o u ā ē ī ō ū ĩ ẽ ũ ì ï m n ṅ b d g j w y r l ;
+
+Rules
+
+! ----- stop-final stem voicing (gyap -> gyab before n/u/a..., stays gyap/t/s/k)
+"stop-final stem voices before a voiced onset"
+%{p%}:b <=> _ [ %>: | %{5%}: | %{2%}: | %{3%}: ]* Vd: ;
+
+! ----- group III coda (Sigma2 -p- / Sigma3 -m-) selected by the TAM slot
+"group III coda surfaces as p before the Sigma2 selector"
+%{J%}:p <=> _ %>: %{2%}: ;
+"group III coda surfaces as m before the Sigma3 selector"
+%{J%}:m <=> _ %>: %{3%}: ;
+
+! ----- group IV coda: -i- (non-preterite), -p- (Sigma2), -m- (Sigma3)
+"group IV coda surfaces as i before the non-preterite selector"
+%{W%}:i <=> _ %>: %{5%}: ;
+"group IV coda surfaces as p before the Sigma2 selector"
+%{W%}:p <=> _ %>: %{2%}: ;
+"group IV coda surfaces as m before the Sigma3 selector"
+%{W%}:m <=> _ %>: %{3%}: ;
+
+! ----- group II negative-preterite voiced augment (only the neg. preterite has
+!       a vowel-initial suffix directly on the stem, so 'before a vowel' is exact)
+"group IIg augment g before a vowel"
+%{Dg%}:g <=> _ [ %>: | %{5%}: | %{2%}: | %{3%}: ]* Vow: ;
+"group IId augment d before a vowel"
+%{Dd%}:d <=> _ [ %>: | %{5%}: | %{2%}: | %{3%}: ]* Vow: ;
+"group IIn augment ŋ before a vowel"
+%{Dn%}:ṅ <=> _ [ %>: | %{5%}: | %{2%}: | %{3%}: ]* Vow: ;
+
+! ----- group II forms its imperative stem on the VOICELESS augment (g/d/ŋ -> k/t/n)
+!       before the imperative boundary {I}: jo.k.o, kḷa.t.o, ko.n.o, pa.t.o
+"group IIg imperative augment k before the imperative boundary"
+%{Dg%}:k <=> _ %{I%}: ;
+"group IId imperative augment t before the imperative boundary"
+%{Dd%}:t <=> _ %{I%}: ;
+"group IIn imperative augment n before the imperative boundary"
+%{Dn%}:n <=> _ %{I%}: ;
+
+! ----- a diphthong stem (kḷai, kḷai pai) drops its -i- before a surfacing augment
+"stem i deletes before a surfacing voiced/voiceless augment"
+i:0 <=> _ [ %{Dd%}:d | %{Dd%}:t ] ;
+
+! ----- reflexive denasalisation: a nasal-vowel stem (cĩ) denasalises before the
+!       negative reflexive marker -si-
+"ĩ denasalises to i before reflexive si"
+ĩ:i <=> _ %>: s: i: ;
+
+! ----- middle/lexicalised reflexive stems (ʃosi, kḷaīsi) carry a lexical -si-
+!       (archiphonemes {rs}{ri}) that surfaces in the non-preterite (ʃosi.nuṅ)
+!       but is REPLACED by the s-initial reflexive preterite marker -sā-/-si-:
+!       ʃo{rs}{ri}>sā -> ʃosā ,  ʃo{rs}{ri}>si -> ʃosi .
+"lexical reflexive -i- drops before an s-initial reflexive preterite marker"
+%{ri%}:0 <=> _ %>: ( %{2%}: | %{3%}: | %{5%}: ) s: ;
+"lexical reflexive -s- drops together with its -i-"
+%{rs%}:0 <=> _ %{ri%}:0 ;

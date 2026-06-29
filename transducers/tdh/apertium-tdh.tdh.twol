@@ -1,0 +1,66 @@
+! Thulung (tdh) verb morphophonology (two-level).  Lahaussois 2002/Himalayan
+! Linguistics Archive No.1 §6.  Lexical side = lexd output (stem archiphonemes +
+! portmanteau suffix morphemes + '>' boundaries + 'mi' negation prefix).
+! Surface side = Lahaussois/Pangloss romanisation.
+
+Alphabet
+ a e i o u ʉ ʌ ɔ
+ p b t d k g s h m n ŋ r l w j ʔ ɖ z
+ %{p%}:p %{p%}:0
+ %{U%}:u %{U%}:0
+ %{T%}:t %{T%}:ɖ %{T%}:r %{T%}:n
+ %{D%}:ɖ %{D%}:t
+ %{i%}:i %{i%}:0
+ %>:0
+ ;
+
+Sets
+ Vow    = a e i o u ʉ ʌ ɔ ;
+ VowNS  = a e o u ʉ ʌ ɔ ;                   ! vowels excluding the glide -i
+ Cons   = p b t d k g s h m n ŋ r l w j ʔ ɖ z ;
+ Lab    = p b m ;
+ NonLab = t d k g s h n ŋ r l j ʔ ɖ z ;   ! consonants that license the 1s link-p
+ Son    = i ŋ l r ;                         ! segments that retroflex/rhotacise -t to r
+
+Rules
+
+! ---- 1s>3s NPST link consonant -{p}u : p after a non-labial coda, else 0 ----
+"link-p surfaces after a non-labial consonant"
+%{p%}:p <=> NonLab: %>: _ ;
+
+! ---- 1s>3s PST 3P vowel -{U}to : u after a vowel stem, 0 after a consonant ----
+"3P u of -uto kept after a vowel"
+%{U%}:u <=> Vow: %>: _ ;
+
+! ---- PAST -t augment {T} (disjoint contexts; see Tables 4-5 / §7) ----
+"augment -> n before a nasal -n (lwan-na, ɖun-ni); only after a plain vowel stem"
+%{T%}:n <=> VowNS: _ %>: n: ;
+"augment -> retroflex ɖ after a bilabial stop p, or after a IIc glottal stem (rep-ɖʉ, seɖ-ɖʉ)"
+%{T%}:ɖ <=> [ p: | ʔ: ] %>: _ ;
+"augment -> r after a sonorant i / ŋ / l / r (tsai-rʉ, ɖuŋ-ri)"
+%{T%}:r <=> Son: %>: _ ;
+"augment -> t after a plain vowel before -t (lwat-tsoko, ɖut-tsi)"
+%{T%}:t <=> VowNS: _ %>: t: ;
+            [ k: | s: | t: ] %>: _ ;
+
+! ---- IIc retroflex augment {D} (stem3 set~seɖ) ----
+"IIc augment -> t before a t, across an optional deleted 3P {U} (set-to, set-tsi, set-tsoko)"
+%{D%}:t <=> _ %>: ( %{U%}: ) t: ;
+"IIc augment -> ɖ before a vowel or nasal (seɖ-na, seɖ-ni, seɖ-ɖʉ)"
+%{D%}:ɖ <=> _ %>: [ Vow: | n: ] ;
+
+! ---- 3p>3s PST epenthetic i in -m{i}ri : 0 after a vowel stem, else i ----
+"epenthetic i drops after a vowel-final stem (-> -mri)"
+%{i%}:0 <=> Vow: %>: m: _ r: ;
+
+! ---- stem-specific glide alternations (archiphoneme-free, but local) ----
+"IIc glottal stem1 seʔ -> ser before a bare vowel suffix -i/-ʉ"
+ʔ:r <=> _ %>: [ i: | ʉ: ] ;
+"IIc glottal stem1 seʔ -> seɖ before the PAST augment {T} (seɖ-ɖi, seɖ-ɖʉ)"
+ʔ:ɖ <=> _ %>: %{T%}: ;
+"IIb imperative -a -> -ra after the labial stop p (rep-ra)"
+0:r <=> p: %>: _ a: ;
+"IIIa stem2 lwa -> la before the 1s 3P vowel (w-deletion)"
+w:0 <=> _ a: %>: [ %{p%}: | %{U%}: ] ;
+"IIIb stem1 glide tsai -> tsa before a bare vowel suffix -i/-ʉ"
+i:0 <=> a: _ %>: [ i: | ʉ: ] ;

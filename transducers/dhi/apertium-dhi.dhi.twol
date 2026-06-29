@@ -1,0 +1,34 @@
+! Dhimal verb morphophonology (two-level), King 2009 §4.2.1.
+! Lexical side  = lexd surface (stem archiphonemes + agreement morphemes + '>').
+! Surface side  = King romanisation.
+!
+! The agreement/TAM portmanteaus (past aspiration, khe+ka->kha, future
+! nasalisation, affinal -ya) are computed compositionally in dhi_grid.py — the
+! spec (§0) flags the TAM x agreement block as a fused lookup, and those fusions
+! are STEM-INDEPENDENT.  twol here carries the STEM allomorphy that the spec
+! (§4.2.1) explicitly assigns to morphophonology, applied to archiphonemes so it
+! is never baked per stem:
+!   {T}  glottal-class deletable /t/   (underlying -Ɂt): surfaces /t/ before a
+!        vowel-onset suffix (FUT -aŋ/-a/-ã, ADH.PL -aine), deletes elsewhere.
+!   {K}  long-vowel-class deletable /k/ (underlying -Vːk): surfaces /k/ before a
+!        vowel-onset suffix, deletes elsewhere.
+! Only FUT and ADH.PL lack a consonantal onset, so only they expose the coda.
+
+Alphabet
+ a b c d e g h i j k l m n o p r s t u w y z
+ ə ʌ ã ĩ õ ũ ŋ ɖ ʈ ʔ ː
+ %{T%}:t %{T%}:0
+ %{K%}:k %{K%}:0
+ %>:0
+ ;
+
+Sets
+ Vow = a e i o u ə ʌ ã ĩ õ ũ ;
+
+Rules
+
+"glottal-class /t/ surfaces before a vowel-onset suffix, else deletes"
+%{T%}:t <=> _ %>: :Vow ;
+
+"long-vowel-class /k/ surfaces before a vowel-onset suffix, else deletes"
+%{K%}:k <=> _ %>: :Vow ;
